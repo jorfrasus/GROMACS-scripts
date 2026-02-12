@@ -1,0 +1,62 @@
+from collections import Counter, defaultdict
+
+file = "index_r6_scn.dat"
+
+count = Counter()
+max_consecutive_rows = defaultdict(int)
+current_counter = defaultdict(int)
+start_consecutive_row = {}
+max_start_row = defaultdict(int)
+
+# Define beginning of simulations
+def es_beginning_of_run(row):
+    return (1 <= row <= 1000) or (20000 <= row <= 21000) or (40000 <= row <= 41000)
+
+# Extract counts and streaks
+with open(file, "r") as f:
+    rows_seen = set()
+    num_line = 0
+
+    for line in f:
+        num_line += 1
+        columns = line.split()
+        if len(columns) > 2:
+            numbers = set(columns[2:])
+            count.update(numbers)
+
+            for num in numbers:
+                if num in rows_seen:
+                    current_counter[num] += 1
+                else:
+                    current_counter[num] = 1
+                    start_consecutive_row[num] = num_line
+
+                if current_counter[num] > max_consecutive_rows[num]:
+                    max_consecutive_rows[num] = current_counter[num]
+                    max_start_row[num] = start_consecutive_row[num]
+
+            rows_seen = numbers
+
+# Generate and print results
+result = [
+    (
+        num,
+        count[num],
+        max_consecutive_rows[num],
+        max_start_row[num],
+        "beginning of run" if es_beginning_of_run(max_start_row[num]) else "",
+    )
+    for num in count
+]
+
+result.sort(key=lambda x: (x[1], x[2]), reverse=True)
+sorted_by_count = result[:]
+sorted_by_consecutive = sorted(result, key=lambda x: x[2], reverse=True)
+
+print("\n🔹 Ranking by Count:")
+for number, frequency, max_consec, start_row, flag in sorted_by_count:
+    print(f"Number: {number}, Count: {frequency}, Max. Consecutive rows: {max_consec}")
+
+print("\n🔹 Ranking by Max. Consecutive Rows:")
+for number, frequency, max_consec, start_row, flag in sorted_by_consecutive:
+    print(f"Number: {number}, Count: {frequency}, Max. Consecutive rows: {max_consec}, Starts in row: {start_row}, {flag}")
