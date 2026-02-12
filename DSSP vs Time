@@ -1,0 +1,72 @@
+with open('dssp.dat', 'r') as file:
+    file_content = file.readlines()
+
+# 3-state simplification as in stuartmac script. 0=H, 1=E, 2=C.
+character_to_number = {
+    'H': 0,
+    'G': 0,
+    'I': 0,
+    'B': 1,
+    'E': 1,
+    'T': 2,
+    'S': 2,
+    '~': 2,
+    'P': 2
+}
+
+# Obtain all the characters in dssp.dat and verify they are all mapped.
+characters_infile = set(''.join(line.rstrip("\n") for line in file_content))
+unmapped_characters = characters_infile - set(character_to_number.keys())
+
+if unmapped_characters:
+    raise ValueError(f"Assignments missing for characters: {unmapped_characters}")
+
+# Convert input file into suitable text file for plotting.
+num_rows = len(file_content)
+num_columns = max(len(row.rstrip("\n")) for row in file_content)
+final_output = []
+
+for col in range(num_columns):
+    for i, row in enumerate(file_content):
+        row = row.rstrip("\n")
+        if len(row) > col:
+            char = row[col]
+            associated_number = character_to_number[char]
+            final_output.append(f"{(i % num_rows) + 1} {col + 1} {associated_number}")
+
+final_output_text = '\n'.join(final_output)
+
+with open('dssp.txt', 'w') as output_file:
+    output_file.write(final_output_text)
+-----------------------------------------------------------
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Read text file and filter by “color” column values.
+data = pd.read_csv('dssp.txt', delim_whitespace=True, header=None, names=["x", "y", "color"])
+
+filtered_data = data[(data['color'] >= 0) & (data['color'] <= 2)]
+
+# Assign colors to values and create a new column.
+color_mapping = {0: 'purple', 1: 'gold', 2: '0.9'}
+
+filtered_data['mapped_color'] = filtered_data['color'].map(color_mapping)
+
+# Create plot and save figure.
+fig, ax = plt.subplots()
+
+scatter = ax.scatter(filtered_data['x'], filtered_data['y'], c=filtered_data['mapped_color'], s=10, alpha=0.7)
+
+legend_elements = [
+    plt.Line2D([0], [0], marker='o', color='w', markerfacecolor='purple', markersize=10, label='0: Helix (H)'),
+    plt.Line2D([0], [0], marker='o', color='w', markerfacecolor='gold', markersize=10, label='1: Sheet (E)'),
+    plt.Line2D([0], [0], marker='o', color='w', markerfacecolor='0.9', markersize=10, label='2: Coil (C)')
+]
+ax.legend(handles=legend_elements, title="", loc="upper right", bbox_to_anchor=(1.27, 1), borderaxespad=0)
+
+ax.set_xlabel("Frame")
+ax.set_ylabel("Residue")
+ax.set_title("Secondary Structure")
+
+plt.savefig("dssp_time.png", dpi=300, bbox_inches="tight")
+plt.show()
